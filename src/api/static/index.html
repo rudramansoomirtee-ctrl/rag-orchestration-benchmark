@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAG Benchmark — Console</title>
+  <style>
+    :root { --fg:#1f2328; --muted:#656d76; --bg:#fff; --line:#d0d7de;
+            --accent:#0969da; --ok:#1a7f37; --bad:#cf222e; --code:#f6f8fa; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;
+           color:var(--fg); background:var(--bg); }
+    header { padding:16px 24px; border-bottom:1px solid var(--line);
+             display:flex; align-items:center; gap:24px; }
+    header h1 { margin:0; font-size:16px; }
+    nav button { background:none; border:0; padding:8px 12px; cursor:pointer;
+                 font-size:14px; color:var(--muted); border-bottom:2px solid transparent; }
+    nav button.active { color:var(--fg); border-color:var(--accent); }
+    main { padding:24px; max-width:1100px; margin:0 auto; }
+    .tab { display:none; }
+    .tab.active { display:block; }
+    h2 { font-size:18px; margin:0 0 16px; }
+    label { display:block; font-weight:600; margin:12px 0 4px; font-size:13px; }
+    textarea, input, select { width:100%; padding:8px 10px; border:1px solid var(--line);
+                              border-radius:6px; font:inherit; }
+    textarea { resize:vertical; min-height:80px; font-family:inherit; }
+    .systems { display:flex; gap:12px; margin:8px 0; }
+    .systems label { display:flex; align-items:center; gap:6px; font-weight:400; margin:0; cursor:pointer; }
+    button.primary { background:var(--accent); color:#fff; border:0; padding:8px 16px;
+                     border-radius:6px; cursor:pointer; font:inherit; font-weight:600; }
+    button.primary:disabled { opacity:0.5; cursor:wait; }
+    button.secondary { background:#fff; color:var(--fg); border:1px solid var(--line);
+                       padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+    .result { margin-top:20px; border:1px solid var(--line); border-radius:8px; padding:16px; }
+    .result .answer { white-space:pre-wrap; padding:12px; background:var(--code); border-radius:6px; }
+    .meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+            gap:8px 16px; margin-top:12px; font-size:13px; }
+    .meta div { color:var(--muted); }
+    .meta strong { color:var(--fg); display:block; }
+    .chunk { margin:8px 0; padding:10px; background:var(--code); border-radius:6px; font-size:13px; }
+    .chunk .cid { color:var(--muted); font-family:monospace; font-size:12px; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:0.5px; }
+    tr.clickable { cursor:pointer; }
+    tr.clickable:hover { background:var(--code); }
+    .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+    .pill.ok { background:#dafbe1; color:var(--ok); }
+    .pill.bad { background:#ffebe9; color:var(--bad); }
+    .error { color:var(--bad); margin-top:12px; }
+    .muted { color:var(--muted); }
+    details { margin-top:12px; }
+    details summary { cursor:pointer; color:var(--muted); font-weight:600; }
+    .run-controls { display:flex; gap:16px; align-items:center; margin:10px 0; flex-wrap:wrap; }
+    .run-controls label { font-weight:400; margin:0; display:flex; align-items:center; gap:6px; }
+    .run-controls select { width:auto; }
+    .run-card { border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
+    .run-card.ok { border-left:3px solid var(--ok); }
+    .run-card.bad { border-left:3px solid var(--bad); }
+    .run-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:12px; color:var(--muted); }
+    .run-head .sys { font-weight:700; color:var(--fg); font-size:13px; }
+    .qa-row { display:grid; grid-template-columns:72px 1fr; gap:12px; padding:6px 0; }
+    .qa-row + .qa-row { border-top:1px dashed var(--line); }
+    .qa-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); padding-top:2px; }
+    .qa-text { white-space:pre-wrap; word-break:break-word; }
+    .qa-text.gold { color:var(--ok); font-weight:600; }
+    .qa-text.pred-bad { color:var(--bad); }
+    .trace { margin-top:18px; border-left:3px solid var(--accent); padding-left:16px; }
+    .trace > .tstep-h { font-size:15px; margin-bottom:12px; }
+    .tstep { margin:0 0 16px; }
+    .tstep-h { font-weight:700; font-size:13px; margin-bottom:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .chip { display:inline-block; background:var(--code); border:1px solid var(--line); border-radius:12px; padding:3px 10px; margin:3px 4px 0 0; font-size:12px; }
+    .route { padding:6px 10px; border-radius:6px; font-size:13px; font-weight:600; display:inline-block; }
+    .route.search { background:#fff3e0; color:#bf360c; }
+    .route.answer { background:#dafbe1; color:var(--ok); }
+    .rr-card { padding:8px 10px; border:1px solid var(--line); border-radius:6px; margin:6px 0; }
+    .rr-top { display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:3px; }
+    .rr-rank { font-weight:700; color:var(--accent); }
+    .rr-move { font-size:11px; padding:1px 7px; border-radius:8px; font-weight:600; white-space:nowrap; }
+    .rr-move.up { background:#dafbe1; color:var(--ok); }
+    .rr-move.down { background:#ffebe9; color:var(--bad); }
+    .rr-move.same { background:var(--code); color:var(--muted); }
+    .rr-meta { font-family:monospace; font-size:11px; color:var(--muted); margin-left:auto; }
+    .rr-text { font-size:12px; white-space:pre-wrap; word-break:break-word; }
+    /* dashboard */
+    .prov { display:flex; gap:6px 18px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:6px 0 12px; }
+    .prov b { color:var(--fg); }
+    .subnav { display:flex; gap:2px; margin:14px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+    .subnav button { background:none; border:0; padding:8px 14px; cursor:pointer; font:inherit;
+                     color:var(--muted); border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .subnav button.active { color:var(--fg); border-color:var(--accent); font-weight:600; }
+    .dpane { display:none; } .dpane.active { display:block; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:12px 0; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:14px; }
+    .card.best { border-color:var(--ok); box-shadow:0 0 0 1px var(--ok) inset; }
+    .card .sysname { font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; }
+    .card .big { font-size:26px; font-weight:700; margin:6px 0 0; }
+    .card .big small { font-size:11px; font-weight:400; color:var(--muted); }
+    .card .sub { font-size:12px; margin-top:10px; display:grid; grid-template-columns:1fr auto; gap:3px 8px; color:var(--muted); }
+    .card .sub b { color:var(--fg); font-weight:600; }
+    .badge-best { background:#dafbe1; color:var(--ok); font-size:10px; font-weight:700; padding:1px 6px;
+                  border-radius:8px; text-transform:uppercase; letter-spacing:.5px; }
+    .chartbox { border:1px solid var(--line); border-radius:10px; padding:14px; margin:14px 0; }
+    .chartbox h4 { margin:0 0 4px; font-size:14px; }
+    .chartbox .cap { color:var(--muted); font-size:12px; margin:0 0 10px; }
+    .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:8px; }
+    .legend span { display:inline-flex; align-items:center; gap:5px; }
+    .legend i { width:11px; height:11px; border-radius:2px; display:inline-block; }
+    svg.chart { width:100%; height:auto; display:block;
+                font:12px -apple-system,Segoe UI,Helvetica,Arial,sans-serif; }
+    svg.chart text { fill:var(--fg); }
+    svg.chart .axis { stroke:var(--muted); }
+    svg.chart .grid { stroke:var(--line); stroke-dasharray:2 3; }
+    svg.chart .mut { fill:var(--muted); }
+    .cmpbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0; }
+    .cmpbar select { width:auto; }
+    .dsseg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:14px 0 2px; }
+    .dsseg button { background:#fff; border:0; border-left:1px solid var(--line); padding:7px 18px;
+                    cursor:pointer; font:inherit; color:var(--muted); }
+    .dsseg button:first-child { border-left:0; }
+    .dsseg button.active { background:var(--accent); color:#fff; font-weight:600; }
+    .dschip { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600;
+              background:var(--code); color:var(--muted); margin-right:4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>RAG Benchmark</h1>
+    <nav>
+      <button data-tab="ask" class="active">Ask</button>
+      <button data-tab="data">Data</button>
+      <button data-tab="experiments">Experiments</button>
+    </nav>
+    <span class="muted" style="margin-left:auto">
+      <a href="/docs" style="color:inherit">/docs</a> ·
+      <a href="http://localhost:6006" target="_blank" style="color:inherit">Phoenix</a>
+    </span>
+  </header>
+  <main>
+
+    <section id="tab-ask" class="tab active">
+      <h2>Ask a question</h2>
+      <label>System</label>
+      <div class="systems">
+        <label><input type="radio" name="sys" value="A" checked> A — Single-pass RAG</label>
+        <label><input type="radio" name="sys" value="B"> B — Iterative RAG</label>
+        <label><input type="radio" name="sys" value="F"> F — Parallel decomposition</label>
+        <label><input type="radio" name="sys" value="F-seq"> F-seq — Sequential decomposition (Self-Ask)</label>
+        <label><input type="radio" name="sys" value="A-minus"> A-minus — Single-pass, dense-only retriever</label>
+        <label><input type="radio" name="sys" value="B-minus"> B-minus — Iterative, dense-only retriever</label>
+        <label><input type="radio" name="sys" value="F-minus"> F-minus — Parallel decomposition, dense-only retriever</label>
+        <label><input type="radio" name="sys" value="F-seq-minus"> F-seq-minus — Sequential decomposition, dense-only retriever</label>
+      </div>
+      <p style="margin:6px 0"><label style="font-weight:400;cursor:pointer"><input type="checkbox" id="trace-toggle" checked> 🔬 Glass-box trace — show decomposition, retrieval, rerank reordering &amp; fusion</label></p>
+      <label>Query</label>
+      <textarea id="query" placeholder="e.g. Which company that Bloomberg covered in 2023 also issued a Q4 earnings warning?"></textarea>
+      <p><button class="primary" id="ask-btn">Ask</button>
+         <span class="muted" id="ask-hint" style="margin-left:8px"></span></p>
+      <div id="ask-result"></div>
+    </section>
+
+    <section id="tab-data" class="tab">
+      <h2>Datasets</h2>
+      <p class="muted">Counts are read from Postgres. Buttons trigger sync ingestion / indexing — runs take seconds to a few minutes. <b>Explore</b> browses the ingested queries &amp; chunks.</p>
+      <table id="data-table"><thead><tr>
+        <th>Dataset</th><th>Source</th><th>Queries</th><th>Chunks</th><th>Actions</th>
+      </tr></thead><tbody></tbody></table>
+      <div id="data-msg"></div>
+      <div id="data-explore"></div>
+    </section>
+
+    <section id="tab-experiments" class="tab">
+      <h2>Experiments</h2>
+      <p class="muted">Created via <code>python -m src.cli run-experiment</code>. Click a row to open the results dashboard — results are segregated per dataset (MultiHop / MuSiQue) so the two are never pooled. Tick rows and <em>Compare selected</em> for cross-model rank stability.</p>
+      <table id="exp-table"><thead><tr>
+        <th>✓</th><th>ID</th><th>Name</th><th>Datasets</th><th>Started</th><th>Finished</th>
+      </tr></thead><tbody></tbody></table>
+      <div id="compare-bar"></div>
+      <div id="compare-result"></div>
+      <div id="exp-detail"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- Tabs ---
+    document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+      document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
+      if (b.dataset.tab === 'data') loadDatasets();
+      if (b.dataset.tab === 'experiments') loadExperiments();
+    });
+
+    // --- Ask ---
+    const askBtn = document.getElementById('ask-btn');
+    const askHint = document.getElementById('ask-hint');
+    const askResult = document.getElementById('ask-result');
+    askBtn.onclick = async () => {
+      const query = document.getElementById('query').value.trim();
+      const system = document.querySelector('input[name=sys]:checked').value;
+      if (!query) return;
+      askBtn.disabled = true;
+      askHint.textContent = 'thinking… (first call per system warms its model — can take 30s)';
+      askResult.innerHTML = '';
+      try {
+        const r = await fetch('/api/ask', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({system, query, trace: document.getElementById('trace-toggle').checked})
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || JSON.stringify(data));
+        askResult.innerHTML = renderAnswer(data);
+      } catch (e) {
+        askResult.innerHTML = `<div class="error">${e.message}</div>`;
+      } finally {
+        askBtn.disabled = false;
+        askHint.textContent = '';
+      }
+    };
+
+    function renderAnswer(d) {
+      const chunks = d.retrieved_chunks.map(c =>
+        `<div class="chunk"><div class="cid">${escape(c.id)}</div>${escape(c.text)}</div>`
+      ).join('') || '<p class="muted">No chunks retrieved.</p>';
+      const result = `
+        <div class="result">
+          <strong>Answer</strong>
+          <div class="answer">${escape(d.answer || '')}</div>
+          <div class="meta">
+            <div><strong>${d.latency_ms} ms</strong>latency</div>
+            <div><strong>${d.n_steps}</strong>steps</div>
+            <div><strong>${d.tokens_in}/${d.tokens_out}</strong>tokens in/out</div>
+            <div><strong>$${(d.cost_usd || 0).toFixed(6)}</strong>cost</div>
+          </div>
+          <details><summary>Final answer context (${d.retrieved_chunks.length} chunks)</summary>${chunks}</details>
+        </div>`;
+      return result + renderTrace(d.trace || []);
+    }
+
+    function renderTrace(trace) {
+      if (!trace.length) return '';
+      const move = (h) => {
+        if (h.hybrid_rank == null) return '<span class="rr-move same">·</span>';
+        if (h.hybrid_rank > h.rank) return `<span class="rr-move up">↑ from #${h.hybrid_rank}</span>`;
+        if (h.hybrid_rank < h.rank) return `<span class="rr-move down">↓ from #${h.hybrid_rank}</span>`;
+        return '<span class="rr-move same">= unchanged</span>';
+      };
+      const steps = trace.map(ev => {
+        if (ev.kind === 'decompose') {
+          const subs = ev.subquestions || [];
+          const body = subs.length
+            ? subs.map(s => `<span class="chip">${escape(s)}</span>`).join('')
+            : '<span class="muted">single-hop — no decomposition</span>';
+          return `<div class="tstep"><div class="tstep-h">🔱 Decomposition (${subs.length})</div>${body}</div>`;
+        }
+        if (ev.kind === 'route') {
+          const cls = ev.action === 'search' ? 'search' : 'answer';
+          const lbl = ev.action === 'search'
+            ? `🔎 SEARCH → "${escape(ev.query || '')}"`
+            : `✅ ANSWER${ev.forced ? ' (step budget reached)' : ''}`;
+          return `<div class="tstep"><div class="route ${cls}">Step ${ev.step}: ${lbl}</div></div>`;
+        }
+        if (ev.kind === 'retrieve') {
+          const rr = (ev.reranked || []).map(h => `
+            <div class="rr-card">
+              <div class="rr-top"><span class="rr-rank">#${h.rank}</span>${move(h)}
+                <span class="rr-meta">${escape(h.source || '?')} · rerank ${h.score}</span></div>
+              <div class="rr-text">${escape(h.text || '')}</div>
+            </div>`).join('');
+          const pool = (ev.hybrid || []).map(h => `
+            <div class="rr-card"><div class="rr-top"><span class="rr-rank">#${h.rank}</span>
+              <span class="rr-meta">${escape(h.source || '?')} · RRF ${h.score}</span></div>
+              <div class="rr-text">${escape((h.text || '').slice(0, 140))}</div></div>`).join('');
+          return `<div class="tstep">
+            <div class="tstep-h">🔍 Retrieve <span class="muted">"${escape(ev.query || '')}"</span> <span class="chip">${escape(ev.mode || '')}</span></div>
+            <div class="muted" style="font-size:11px;margin:0 0 4px">cross-encoder reranked the pool → top ${(ev.reranked || []).length}:</div>
+            ${rr}
+            <details><summary>hybrid pool — ${(ev.hybrid || []).length} candidates (pre-rerank)</summary>${pool}</details>
+          </div>`;
+        }
+        return '';
+      }).join('');
+      return `<div class="trace"><div class="tstep-h">🔬 Glass-box trace — how the answer was built</div>${steps}</div>`;
+    }
+
+    // --- Data ---
+    async function loadDatasets() {
+      const tbody = document.querySelector('#data-table tbody');
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">loading…</td></tr>';
+      const r = await fetch('/api/datasets');
+      const data = await r.json();
+      tbody.innerHTML = data.map(d => {
+        const src = d.source
+          ? `<a href="${d.source.url}" target="_blank" rel="noopener">${escape(d.source.hf_id)}</a>
+             <span class="muted">· ${escape(d.source.paper)}</span>`
+          : '<span class="muted">—</span>';
+        const indexable = d.dataset === 'multihop' || d.dataset === 'musique';
+        return `
+        <tr>
+          <td><b>${escape(d.dataset)}</b></td>
+          <td>${src}</td>
+          <td>${d.queries}</td>
+          <td>${d.chunks}</td>
+          <td>
+            ${d.queries || d.chunks ? `<button class="secondary" onclick="exploreDataset('${d.dataset}')">Explore</button>` : ''}
+            <button class="secondary" onclick="runJob('ingest','${d.dataset}')">Ingest</button>
+            ${indexable ? `<button class="secondary" onclick="runJob('index','${d.dataset}')">Index corpus</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // --- Dataset explorer ---
+    const EXPLORE = {dataset: null, view: 'queries', offset: 0, limit: 25, qtype: '', search: ''};
+    function exploreDataset(dataset) {
+      Object.assign(EXPLORE, {dataset, view: 'queries', offset: 0, qtype: '', search: ''});
+      loadExplore();
+      document.getElementById('data-explore').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    }
+    function setExploreView(view) { Object.assign(EXPLORE, {view, offset: 0}); loadExplore(); }
+    function explorePage(delta) { EXPLORE.offset = Math.max(0, EXPLORE.offset + delta * EXPLORE.limit); loadExplore(); }
+    function setQType(v) { Object.assign(EXPLORE, {qtype: v, offset: 0}); loadExplore(); }
+    function setChunkSearch(v) { Object.assign(EXPLORE, {search: v, offset: 0}); loadExplore(); }
+
+    async function loadExplore() {
+      const el = document.getElementById('data-explore');
+      const {dataset, view, offset, limit} = EXPLORE;
+      el.innerHTML = `<p class="muted">loading ${escape(view)} for ${escape(dataset)}…</p>`;
+      const tabs = `<div class="systems" style="margin:10px 0">
+          <button class="${view === 'queries' ? 'primary' : 'secondary'}" onclick="setExploreView('queries')">Queries</button>
+          <button class="${view === 'chunks' ? 'primary' : 'secondary'}" onclick="setExploreView('chunks')">Chunks</button>
+          <span class="muted" style="margin-left:auto">Exploring <b>${escape(dataset)}</b></span>
+        </div>`;
+      try {
+        if (view === 'queries') {
+          const qp = new URLSearchParams({limit, offset});
+          if (EXPLORE.qtype) qp.set('question_type', EXPLORE.qtype);
+          const d = await fetch(`/api/datasets/${dataset}/queries?${qp}`).then(r => r.json());
+          const filter = (d.question_types || []).length
+            ? `<label style="font-weight:400">Type:
+                 <select onchange="setQType(this.value)">
+                   <option value="">all</option>
+                   ${d.question_types.map(t => `<option value="${escape(t)}" ${t === EXPLORE.qtype ? 'selected' : ''}>${escape(t)}</option>`).join('')}
+                 </select></label>` : '';
+          const rows = d.items.map(q => `
+            <tr class="clickable" onclick="toggleQueryDetail('${dataset}', ${q.id})">
+              <td>${q.id}</td>
+              <td>${q.question_type ? `<code>${escape(q.question_type)}</code>` : '<span class="muted">—</span>'}</td>
+              <td>${escape(q.query_text)}</td>
+              <td>${q.ground_truth != null ? escape(String(q.ground_truth)) : '<span class="muted">—</span>'}</td>
+              <td>${q.n_relevant}</td>
+            </tr>
+            <tr id="qd-${q.id}" style="display:none"><td colspan="5"></td></tr>`).join('');
+          el.innerHTML = tabs + `
+            <p>${filter} <span class="muted">${d.total} queries</span></p>
+            <table><thead><tr><th>ID</th><th>Type</th><th>Question</th><th>Answer</th><th>Gold</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="5" class="muted">none</td></tr>'}</tbody></table>
+            ${pager(d)}`;
+        } else {
+          const qp = new URLSearchParams({limit, offset});
+          if (EXPLORE.search) qp.set('search', EXPLORE.search);
+          const d = await fetch(`/api/datasets/${dataset}/chunks?${qp}`).then(r => r.json());
+          const rows = d.items.map(c => `
+            <tr>
+              <td><code>${escape(c.external_id)}</code></td>
+              <td>${c.title ? escape(c.title) : ''}${c.source ? ` <span class="muted">(${escape(c.source)})</span>` : ''}</td>
+              <td>${escape(c.text.slice(0, 400))}${c.text.length > 400 ? '…' : ''}</td>
+            </tr>`).join('');
+          el.innerHTML = tabs + `
+            <p><input type="text" placeholder="search chunk text…" value="${escape(EXPLORE.search)}"
+                 onchange="setChunkSearch(this.value)" style="width:280px">
+               <span class="muted">${d.total} chunks</span></p>
+            <table><thead><tr><th>ID</th><th>Title / source</th><th>Text</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="3" class="muted">none</td></tr>'}</tbody></table>
+            ${pager(d)}`;
+        }
+      } catch (e) {
+        el.innerHTML = tabs + `<div class="error">${e.message}</div>`;
+      }
+    }
+    function pager(d) {
+      const from = d.total ? d.offset + 1 : 0, to = Math.min(d.offset + d.limit, d.total);
+      return `<p>
+        <button class="secondary" ${d.offset <= 0 ? 'disabled' : ''} onclick="explorePage(-1)">‹ Prev</button>
+        <span class="muted">${from}–${to} of ${d.total}</span>
+        <button class="secondary" ${d.offset + d.limit >= d.total ? 'disabled' : ''} onclick="explorePage(1)">Next ›</button>
+      </p>`;
+    }
+    async function toggleQueryDetail(dataset, id) {
+      const row = document.getElementById('qd-' + id);
+      if (!row) return;
+      if (row.style.display !== 'none') { row.style.display = 'none'; return; }
+      const cell = row.firstElementChild;
+      cell.innerHTML = '<span class="muted">loading…</span>';
+      row.style.display = '';
+      const d = await fetch(`/api/datasets/${dataset}/queries/${id}`).then(r => r.json());
+      const meta = d.metadata ? `<pre style="white-space:pre-wrap">${escape(JSON.stringify(d.metadata, null, 2))}</pre>` : '';
+      const chunks = (d.relevant_chunks || []).map(c => `
+        <div style="border-left:3px solid var(--accent,#888);padding:4px 10px;margin:6px 0">
+          <div class="muted"><code>${escape(c.external_id)}</code>${c.metadata && c.metadata.title ? ' · ' + escape(c.metadata.title) : ''}</div>
+          <div>${escape(c.text.slice(0, 700))}${c.text.length > 700 ? '…' : ''}</div>
+        </div>`).join('');
+      cell.innerHTML = `
+        <div style="padding:8px 4px">
+          <p><b>Answer:</b> ${d.ground_truth != null ? escape(String(d.ground_truth)) : '—'}</p>
+          <p><b>Gold chunk ids</b> (${(d.relevant_chunk_ids || []).length}): <span class="muted">${(d.relevant_chunk_ids || []).map(escape).join(', ') || '—'}</span></p>
+          ${chunks ? `<p><b>Gold chunk text:</b></p>${chunks}` : '<p class="muted">Gold chunk text not found in this dataset\'s chunk store.</p>'}
+          ${meta ? `<p><b>Metadata:</b></p>${meta}` : ''}
+        </div>`;
+    }
+    async function runJob(kind, dataset) {
+      const msg = document.getElementById('data-msg');
+      msg.innerHTML = `<p class="muted">${kind} ${dataset}… (this may take a few minutes)</p>`;
+      try {
+        const r = await fetch(`/api/${kind}/${dataset}`, {method: 'POST'});
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || JSON.stringify(data));
+        msg.innerHTML = `<p>Done: <code>${JSON.stringify(data)}</code></p>`;
+        loadDatasets();
+      } catch (e) {
+        msg.innerHTML = `<div class="error">${e.message}</div>`;
+      }
+    }
+
+    // --- Experiments ---
+    const SYS_COLORS = ['#4878a8','#e0883b','#2a9d8f','#b5476f','#7b6cae','#9c6b3f'];
+    function sysColor(sys, all) { const i = (all || []).indexOf(sys); return SYS_COLORS[(i < 0 ? 0 : i) % SYS_COLORS.length]; }
+    // "bedrock/eu.anthropic.claude-haiku-4-5-20251001-v1:0 (#35)" -> "claude-haiku-4-5 (#35)"
+    function shortLabel(s) {
+      const m = String(s).match(/^(.*?)\s*(\(#\d+\))\s*$/);
+      let model = m ? m[1] : String(s), tag = m ? m[2] : '';
+      model = model.replace(/^bedrock\//, '').replace(/^(eu|us|apac)\./, '').replace(/^(anthropic|amazon)\./, '')
+                   .replace(/-\d{8}.*$/, '').replace(/-v\d+:\d+$/, '').replace(/:\d+$/, '');
+      return (model + ' ' + tag).trim();
+    }
+
+    async function loadExperiments() {
+      const tbody = document.querySelector('#exp-table tbody');
+      tbody.innerHTML = '<tr><td colspan="6" class="muted">loading…</td></tr>';
+      const r = await fetch('/api/experiments');
+      const data = await r.json();
+      window.EXPS = data;
+      const click = id => `onclick="loadExpDetail(${id})"`;
+      tbody.innerHTML = data.length
+        ? data.map(e => {
+            const dsCells = (e.datasets || []).length
+              ? e.datasets.map(d => `<span class="dschip">${escape(d)}</span>`).join('')
+              : '<span class="muted">—</span>';
+            return `<tr class="clickable">
+            <td onclick="event.stopPropagation()"><input type="checkbox" class="exp-cb" value="${e.id}" onchange="updateCompareBar()"></td>
+            <td ${click(e.id)}>${e.id}</td><td ${click(e.id)}>${escape(e.name)}</td>
+            <td ${click(e.id)}>${dsCells}</td>
+            <td ${click(e.id)}>${fmt(e.started_at)}</td><td ${click(e.id)}>${fmt(e.finished_at) || '<span class="muted">—</span>'}</td>
+          </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" class="muted">No experiments yet. Run one via the CLI.</td></tr>';
+      document.getElementById('exp-detail').innerHTML = '';
+      updateCompareBar();
+    }
+
+    function updateCompareBar() {
+      const sel = [...document.querySelectorAll('.exp-cb:checked')].map(c => c.value);
+      const bar = document.getElementById('compare-bar');
+      bar.innerHTML = sel.length ? `<div class="cmpbar">
+        <b>${sel.length}</b> selected ·
+        <label>dataset <select id="cmp-dataset"><option value="multihop">multihop</option><option value="musique">musique</option></select></label>
+        <button class="primary" onclick="runCompare()">Compare selected</button>
+        <button class="secondary" onclick="clearCompare()">clear</button></div>` : '';
+    }
+    function clearCompare() {
+      document.querySelectorAll('.exp-cb:checked').forEach(c => c.checked = false);
+      updateCompareBar();
+      document.getElementById('compare-result').innerHTML = '';
+    }
+    async function runCompare() {
+      const sel = [...document.querySelectorAll('.exp-cb:checked')].map(c => c.value);
+      const ds = (document.getElementById('cmp-dataset') || {}).value || 'multihop';
+      const res = document.getElementById('compare-result');
+      res.innerHTML = '<p class="muted">comparing…</p>';
+      try {
+        const r = await fetch(`/api/experiments/compare?ids=${sel.join(',')}&dataset=${ds}`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || JSON.stringify(d));
+        res.innerHTML = renderCompare(d);
+      } catch (e) { res.innerHTML = `<div class="error">${e.message}</div>`; }
+    }
+    async function loadExpDetail(id, dataset) {
+      const detail = document.getElementById('exp-detail');
+      detail.innerHTML = '<p class="muted">loading…</p>';
+      const exp = (window.EXPS || []).find(e => e.id === id);
+      const datasets = (exp && (exp.datasets || []).length) ? exp.datasets : ['multihop'];
+      const ds = (dataset && datasets.includes(dataset)) ? dataset : datasets[0];
+      const qs = `?dataset=${encodeURIComponent(ds)}`;
+      const [mr, an, rr, bt] = await Promise.all([
+        fetch(`/api/experiments/${id}/metrics`).then(r => r.json()),
+        fetch(`/api/experiments/${id}/analysis${qs}`).then(r => r.json()).catch(() => ({ per_system: [], pareto: [], agreement: null })),
+        fetch(`/api/experiments/${id}/runs${qs}`).then(r => r.json()),
+        fetch(`/api/experiments/${id}/by-type${qs}`).then(r => r.json()).catch(() => []),
+      ]);
+      window.CURRENT_EXP = id; window.CURRENT_DATASET = ds;
+      window.RUNS = rr; window.ANALYSIS = an; window.METRICS = (mr || []).filter(m => m.dataset === ds); window.BYTYPE = bt;
+
+      const dsToggle = datasets.length > 1
+        ? `<div class="dsseg">${datasets.map(d => `<button class="${d === ds ? 'active' : ''}" onclick="loadExpDetail(${id}, '${escape(d)}')">${escape(d)}</button>`).join('')}</div>`
+        : `<div style="margin:14px 0 2px"><span class="dschip">${escape(ds)}</span></div>`;
+
+      const tabs = [['overview', 'Overview'], ['accuracy', 'Accuracy'], ['cost', 'Cost & latency'], ['failures', 'Failures'], ['runs', `Runs (${rr.length})`]];
+      detail.innerHTML = renderProvenance(exp) + dsToggle
+        + `<div class="subnav">${tabs.map((t, i) => `<button data-pane="${t[0]}" class="${i === 0 ? 'active' : ''}">${t[1]}</button>`).join('')}</div>`
+        + tabs.map(t => `<div id="dpane-${t[0]}" class="dpane${t[0] === 'overview' ? ' active' : ''}"></div>`).join('');
+
+      renderOverview(); renderAccuracy(); renderCostLatency(); renderFailures(); renderRunsPane();
+      detail.querySelectorAll('.subnav button').forEach(b => b.onclick = () => {
+        detail.querySelectorAll('.subnav button').forEach(x => x.classList.toggle('active', x === b));
+        detail.querySelectorAll('.dpane').forEach(p => p.classList.toggle('active', p.id === 'dpane-' + b.dataset.pane));
+      });
+    }
+
+    function renderProvenance(exp) {
+      if (!exp) return '';
+      const c = exp.config || {}, sel = c.selection || {};
+      const fields = [
+        ['systems', (c.systems || []).join(', ')], ['model', c.model ? shortLabel(c.model) : null],
+        ['selection', (sel.method || '—') + (sel.n != null ? ` (n=${sel.n})` : '')],
+        ['seed', sel.seed], ['top_k', c.top_k], ['max steps', c.max_agent_steps],
+        ['git', c.git_sha ? String(c.git_sha).slice(0, 7) : null], ['litellm', c.litellm_version],
+      ].filter(([k, v]) => v != null && v !== '');
+      return `<h3 style="margin-top:18px">${escape(exp.name)}</h3>
+        <div class="prov">${fields.map(([k, v]) => `<span>${k}: <b>${escape(String(v))}</b></span>`).join('')}</div>`;
+    }
+
+    function renderOverview() {
+      const an = window.ANALYSIS || {}, ps = an.per_system || [], el = document.getElementById('dpane-overview');
+      if (!ps.length) { el.innerHTML = '<p class="muted">No analysis available (no runs, or the API could not score them).</p>'; return; }
+      const bestAcc = Math.max(...ps.map(p => p.accuracy || 0));
+      const cards = ps.map(p => {
+        const best = (p.accuracy || 0) === bestAcc;
+        const ci = (p.acc_ci_lo != null && p.acc_ci_hi != null)
+          ? `<small> [${(p.acc_ci_lo * 100).toFixed(0)}–${(p.acc_ci_hi * 100).toFixed(0)}]</small>` : '';
+        return `<div class="card ${best ? 'best' : ''}">
+          <div class="sysname">${escape(p.system)} ${best ? '<span class="badge-best">top</span>' : ''}</div>
+          <div class="big">${(p.accuracy * 100).toFixed(1)}%${ci}</div>
+          <div class="muted" style="font-size:11px">accuracy · containment (n=${p.n})</div>
+          <div class="sub">
+            <span>Token-F1</span><b>${num(p.token_f1)}</b>
+            <span>Exact</span><b>${num(p.accuracy_exact)}</b>
+            <span>$/correct</span><b>${p.cost_per_correct != null ? '$' + num(p.cost_per_correct, 4) : '—'}</b>
+            <span>latency p50/p95</span><b>${p.lat_p50 != null ? Math.round(p.lat_p50) + '/' + Math.round(p.lat_p95) + 'ms' : '—'}</b>
+            <span>avg steps</span><b>${num(p.mean_steps, 2)}</b>
+          </div></div>`;
+      }).join('');
+      const pts = (an.pareto || []).map(p => ({ label: p.system, x: p.accuracy, y: p.cost_per_correct, on_frontier: p.on_frontier }));
+      const pareto = pts.length ? `<div class="chartbox"><h4>Cost–accuracy Pareto</h4>
+        <p class="cap">Lower-right is better: high accuracy at low \$ per correct answer. Green = non-dominated frontier.</p>
+        ${svgScatterPareto(pts)}</div>` : '';
+      el.innerHTML = `<div class="cards">${cards}</div>${pareto}`;
+    }
+
+    function renderAccuracy() {
+      const an = window.ANALYSIS || {}, ps = an.per_system || [], el = document.getElementById('dpane-accuracy');
+      if (!ps.length) { el.innerHTML = '<p class="muted">No analysis.</p>'; return; }
+      const systems = ps.map(p => p.system);
+      const headline = svgGroupedBars(systems, [
+        { name: 'Containment', color: '#4878a8', values: ps.map(p => p.accuracy) },
+        { name: 'Token-F1', color: '#2a9d8f', values: ps.map(p => p.token_f1) },
+        { name: 'Exact', color: '#e0883b', values: ps.map(p => p.accuracy_exact) },
+      ], { max: 1, fmt: v => (v * 100).toFixed(0) + '%' });
+      const hLegend = `<div class="legend">
+        <span><i style="background:#4878a8"></i>Containment (primary)</span>
+        <span><i style="background:#2a9d8f"></i>Token-F1</span>
+        <span><i style="background:#e0883b"></i>Exact Match</span></div>`;
+
+      const bt = window.BYTYPE || [];
+      let byTypeChart = '';
+      if (bt.length) {
+        const order = ['inference', 'comparison', 'temporal', 'null', '2hop', '3hop', '4hop'];
+        const types = [...new Set(bt.map(t => t.question_type))].sort((a, b) => {
+          const ia = order.indexOf(a), ib = order.indexOf(b);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+        });
+        const sysset = [...new Set(bt.map(t => t.system))];
+        const lookup = {}; bt.forEach(t => lookup[t.system + '|' + t.question_type] = t.accuracy);
+        const series = sysset.map(s => ({ name: s, color: sysColor(s, sysset), values: types.map(ty => lookup[s + '|' + ty] ?? null) }));
+        byTypeChart = `<div class="chartbox"><h4>Accuracy by ${/hop/.test(types[0] || '') ? 'hop count' : 'question type'}</h4>
+          <p class="cap">Containment accuracy per category, clustered by system — the orchestration story.</p>
+          ${svgGroupedBars(types, series, { max: 1, fmt: v => (v * 100).toFixed(0) + '%' })}
+          <div class="legend">${sysset.map(s => `<span><i style="background:${sysColor(s, sysset)}"></i>${escape(s)}</span>`).join('')}</div></div>`;
+      }
+
+      let agree = '';
+      if (an.agreement && an.agreement.matrix) {
+        agree = `<div class="chartbox"><h4>Metric agreement</h4>
+          <p class="cap">How often two answer-correctness signals give the same verdict per run (1.00 = identical). Divergence is the point: containment is lenient, exact strict, Token-F1 graded, CRAG an LLM judge.</p>
+          ${svgHeatmap(an.agreement.labels, an.agreement.labels, an.agreement.matrix, { min: 0.5, max: 1 })}</div>`;
+      }
+      el.innerHTML = `<div class="chartbox"><h4>Answer quality</h4>
+        <p class="cap">Primary containment accuracy alongside the field-standard Token-F1 and Exact Match.</p>
+        ${headline}${hLegend}</div>${byTypeChart}${agree}
+        <details style="margin-top:8px"><summary>Raw metrics table</summary>${renderMetricsTable(window.METRICS || [])}</details>`;
+    }
+
+    function renderCostLatency() {
+      const ps = (window.ANALYSIS || {}).per_system || [], el = document.getElementById('dpane-cost');
+      if (!ps.length) { el.innerHTML = '<p class="muted">No analysis.</p>'; return; }
+      const all = ps.map(p => p.system);
+      const costItems = ps.filter(p => p.cost_mean != null).map(p => ({
+        label: p.system, value: p.cost_mean, lo: p.cost_ci_lo, hi: p.cost_ci_hi, color: sysColor(p.system, all),
+      }));
+      const cost = costItems.length ? `<div class="chartbox"><h4>Cost per query</h4>
+        <p class="cap">Mean Bedrock \$ per query with 95% bootstrap CI. Retrieval is local (\$0) — cost is purely #LLM-calls × tokens.</p>
+        ${svgBarsCI(costItems, { fmt: v => '$' + v.toFixed(5) })}</div>` : '';
+      const latItems = ps.filter(p => p.lat_p50 != null).map(p => ({
+        label: p.system, value: p.lat_p50, lo: p.lat_p50, hi: p.lat_p95, color: sysColor(p.system, all),
+      }));
+      const lat = latItems.length ? `<div class="chartbox"><h4>Latency</h4>
+        <p class="cap">Median (bar) → p95 (whisker) per query, ms. Cross-provider comparisons are confounded by serving infrastructure.</p>
+        ${svgBarsCI(latItems, { fmt: v => Math.round(v) + 'ms' })}</div>` : '';
+      const stepItems = ps.filter(p => p.mean_steps != null).map(p => ({
+        label: p.system, value: p.mean_steps, color: sysColor(p.system, all),
+      }));
+      const steps = stepItems.length ? `<div class="chartbox"><h4>LLM calls / retrievals per query</h4>
+        <p class="cap">Mean trajectory length (n_steps) — the cost driver: A≈1, F/F-seq≈2+, B≈2×iterations.</p>
+        ${svgBarsCI(stepItems, { fmt: v => v.toFixed(2) })}</div>` : '';
+      el.innerHTML = (cost + lat + steps) || '<p class="muted">No cost/latency data.</p>';
+    }
+
+    function renderFailures() {
+      const ps = (window.ANALYSIS || {}).per_system || [], el = document.getElementById('dpane-failures');
+      const items = ps.filter(p => p.n_gold_bearing).map(p => ({
+        label: p.system,
+        err_generation: p.err_generation || 0, err_retrieval: p.err_retrieval || 0,
+        correct: Math.max(0, 1 - (p.err_generation || 0) - (p.err_retrieval || 0)),
+        coverage: p.coverage,
+      }));
+      if (!items.length) { el.innerHTML = '<p class="muted">No gold-bearing queries — failure attribution needs evidence-labelled queries.</p>'; return; }
+      el.innerHTML = `<div class="chartbox"><h4>Failure attribution & retrieval ceiling</h4>
+        <p class="cap">Over gold-bearing queries, every wrong answer is either a <b>retrieval failure</b> (gold never retrieved) or a <b>generation failure</b> (gold was present, model still wrong). The ▮ marker is coverage — the retrieval ceiling that accuracy cannot meaningfully exceed.</p>
+        ${svgStackedFailure(items)}
+        <div class="legend">
+          <span><i style="background:#2a9d8f"></i>correct</span>
+          <span><i style="background:#e9c46a"></i>generation failure</span>
+          <span><i style="background:#e76f51"></i>retrieval failure</span>
+          <span><i style="background:#111"></i>coverage (ceiling)</span></div></div>`;
+    }
+
+    function renderRunsPane() {
+      const rr = window.RUNS || [], el = document.getElementById('dpane-runs');
+      if (!rr.length) { el.innerHTML = '<p class="muted">No runs.</p>'; return; }
+      const systems = [...new Set(rr.map(r => r.system))];
+      const types = [...new Set(rr.map(r => r.question_type).filter(Boolean))];
+      el.innerHTML = `<div class="run-controls">
+          <label>System <select id="run-sys-filter" onchange="renderRuns()"><option value="all">all</option>${systems.map(s => `<option value="${escape(s)}">${escape(s)}</option>`).join('')}</select></label>
+          <label>Type <select id="run-type-filter" onchange="renderRuns()"><option value="all">all</option>${types.map(s => `<option value="${escape(s)}">${escape(s)}</option>`).join('')}</select></label>
+          <label>Failure <select id="run-fail-filter" onchange="renderRuns()"><option value="all">all</option><option value="retrieval">retrieval</option><option value="generation">generation</option></select></label>
+          <label><input type="checkbox" id="run-only-incorrect" onchange="renderRuns()"> only incorrect</label>
+          <input id="run-search" placeholder="search question / answer / gold…" oninput="renderRuns()" style="max-width:240px">
+          <span class="muted" id="runs-count"></span>
+        </div>
+        <div id="runs-list"></div>`;
+      renderRuns();
+    }
+
+    function renderMetricsTable(mr) {
+      if (!mr.length) return '<p class="muted">No metrics yet — run compute-metrics.</p>';
+      return `<table><thead><tr>
+          <th>Sys</th><th>DS</th><th>N</th><th>P@5</th><th>R@5</th>
+          <th>Acc</th><th>Exact</th><th>TF1</th><th>CRAG</th><th>Steps</th><th>%fail</th><th>Cost</th><th>$/corr</th>
+        </tr></thead><tbody>${mr.map(m => `<tr>
+          <td>${m.system}</td><td>${m.dataset}</td><td>${m.n_queries}</td>
+          <td>${num(m.precision_at_5)}</td><td>${num(m.recall_at_5)}</td>
+          <td>${num(m.accuracy)}</td><td>${num(m.accuracy_exact)}</td><td>${num(m.avg_token_f1)}</td><td>${num(m.crag_score)}</td>
+          <td>${num(m.avg_trajectory_length)}</td><td>${num(m.pct_failed)}</td><td>$${num(m.total_cost_usd)}</td>
+          <td>$${num(m.cost_per_correct, 4)}</td>
+        </tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderCompare(d) {
+      const piv = d.pivot || {}, tau = d.kendall_tau || {};
+      let html = '<h3 style="margin-top:18px">Cross-experiment comparison</h3>';
+      if (!piv.systems || !piv.systems.length) return html + '<p class="muted">No runs for the selected experiments / dataset.</p>';
+      const exps = (piv.experiments || []), expsShort = exps.map(shortLabel);
+      html += `<div class="chartbox"><h4>Accuracy pivot</h4>
+        <p class="cap">Containment accuracy per system across the selected runs.</p>
+        ${svgHeatmap(expsShort, piv.systems, piv.rows, { min: 0, max: 1 })}</div>`;
+      if (tau.note) html += `<p class="muted">${escape(tau.note)}</p>`;
+      else if (tau.matrix && tau.matrix.length) html += `<div class="chartbox"><h4>Rank stability — Kendall τ-b</h4>
+        <p class="cap">Pairwise correlation of the system ranking between experiments. +1 = identical ranking, −1 = reversed. High τ across model tiers ⇒ the orchestration ranking is model-stable.</p>
+        ${svgHeatmap((tau.labels || []).map(shortLabel), (tau.labels || []).map(shortLabel), tau.matrix, { min: -1, max: 1, diverge: true })}</div>`;
+      const per = d.per_system_per_exp || [], systems = piv.systems;
+      const lookup = {}; per.forEach(p => lookup[p.experiment + '|' + p.system] = p.accuracy);
+      const series = exps.map((e, i) => ({ name: expsShort[i], color: SYS_COLORS[i % SYS_COLORS.length], values: systems.map(s => lookup[e + '|' + s] ?? null) }));
+      html += `<div class="chartbox"><h4>Accuracy by system across experiments</h4>
+        ${svgGroupedBars(systems, series, { max: 1, fmt: v => (v * 100).toFixed(0) + '%' })}
+        <div class="legend">${exps.map((e, i) => `<span><i style="background:${SYS_COLORS[i % SYS_COLORS.length]}"></i>${escape(expsShort[i])}</span>`).join('')}</div></div>`;
+      const pts = per.filter(p => p.accuracy != null && p.cost_per_correct).map(p => ({
+        label: p.system + '·' + shortLabel(p.experiment).replace(/\s*\(#\d+\)$/, ''), x: p.accuracy, y: p.cost_per_correct, on_frontier: false,
+      }));
+      if (pts.length) html += `<div class="chartbox"><h4>Combined cost–accuracy</h4>${svgScatterPareto(pts)}</div>`;
+      return html;
+    }
+
+    async function showStoredTrace(runId, btn) {
+      const out = document.getElementById('trace-' + runId);
+      btn.disabled = true;
+      out.innerHTML = '<p class="muted">loading stored trace…</p>';
+      try {
+        const r = await fetch(`/api/experiments/${window.CURRENT_EXP}/runs/${runId}/trace`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || JSON.stringify(d));
+        out.innerHTML = renderTrace(d.trace || []) || '<p class="muted">No stored trace events.</p>';
+      } catch (e) { out.innerHTML = `<div class="error">${e.message}</div>`; }
+      finally { btn.disabled = false; }
+    }
+
+    // --- SVG chart helpers (no deps; theme-aware via CSS vars) ---
+    function _hex(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+    function _mix(a, b, t) { const pa = _hex(a), pb = _hex(b);
+      return `rgb(${Math.round(pa[0] + (pb[0] - pa[0]) * t)},${Math.round(pa[1] + (pb[1] - pa[1]) * t)},${Math.round(pa[2] + (pb[2] - pa[2]) * t)})`; }
+
+    function svgBarsCI(items, { max = null, fmt = v => v.toFixed(3) } = {}) {
+      const W = 640, rowH = 34, padL = 110, padR = 80, padT = 8, H = padT * 2 + items.length * rowH;
+      const mx = max != null ? max : Math.max(...items.map(d => Math.max(d.value || 0, d.hi || 0)), 1e-9);
+      const x = v => padL + (v / mx) * (W - padL - padR);
+      let s = '';
+      items.forEach((d, i) => {
+        const cy = padT + i * rowH + rowH / 2;
+        s += `<text x="${padL - 8}" y="${cy + 4}" text-anchor="end">${escape(d.label)}</text>`;
+        s += `<rect x="${padL}" y="${cy - 9}" width="${Math.max(0, x(d.value || 0) - padL)}" height="18" rx="3" fill="${d.color}"/>`;
+        if (d.lo != null && d.hi != null && !isNaN(d.lo) && !isNaN(d.hi)) {
+          s += `<line x1="${x(d.lo)}" x2="${x(d.hi)}" y1="${cy}" y2="${cy}" stroke="#1f2328" stroke-width="1.5"/>
+                <line x1="${x(d.lo)}" x2="${x(d.lo)}" y1="${cy - 4}" y2="${cy + 4}" stroke="#1f2328"/>
+                <line x1="${x(d.hi)}" x2="${x(d.hi)}" y1="${cy - 4}" y2="${cy + 4}" stroke="#1f2328"/>`;
+        }
+        s += `<text x="${x(d.value || 0) + 6}" y="${cy + 4}" class="mut">${fmt(d.value || 0)}</text>`;
+      });
+      return `<svg class="chart" style="max-width:${W}px" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+
+    function svgGroupedBars(categories, series, { max = 1, fmt = v => v.toFixed(2) } = {}) {
+      const W = 680, H = 320, padL = 46, padR = 12, padT = 14, padB = 56;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const n = categories.length, m = series.length;
+      const groupW = plotW / Math.max(n, 1), barW = Math.min(30, (groupW - 12) / Math.max(m, 1));
+      const y = v => padT + plotH - (v / max) * plotH;
+      let s = '';
+      for (let g = 0; g <= 4; g++) {
+        const v = max * g / 4, yy = y(v);
+        s += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}"/><text x="${padL - 6}" y="${yy + 3}" text-anchor="end" class="mut">${fmt(v)}</text>`;
+      }
+      categories.forEach((cat, ci) => {
+        const gx = padL + ci * groupW;
+        series.forEach((se, si) => {
+          const v = se.values[ci]; if (v == null) return;
+          const bx = gx + (groupW - barW * m) / 2 + si * barW;
+          s += `<rect x="${bx}" y="${y(v)}" width="${barW - 2}" height="${padT + plotH - y(v)}" fill="${se.color}" rx="2"><title>${escape(se.name)} · ${escape(cat)}: ${fmt(v)}</title></rect>`;
+        });
+        s += `<text x="${gx + groupW / 2}" y="${H - padB + 16}" text-anchor="middle">${escape(cat)}</text>`;
+      });
+      return `<svg class="chart" style="max-width:${W}px" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+
+    function svgStackedFailure(items) {
+      const W = 680, rowH = 42, padL = 90, padR = 16, padT = 8, H = padT * 2 + items.length * rowH;
+      const span = W - padL - padR, x = v => padL + v * span;
+      const seg = [['correct', '#2a9d8f'], ['err_generation', '#e9c46a'], ['err_retrieval', '#e76f51']];
+      let s = '';
+      items.forEach((d, i) => {
+        const cy = padT + i * rowH + rowH / 2; let acc = 0;
+        s += `<text x="${padL - 8}" y="${cy + 4}" text-anchor="end">${escape(d.label)}</text>`;
+        seg.forEach(([k, c]) => {
+          const v = d[k] || 0; if (v <= 0) return;
+          s += `<rect x="${x(acc)}" y="${cy - 11}" width="${v * span}" height="22" fill="${c}"><title>${k}: ${(v * 100).toFixed(1)}%</title></rect>`;
+          acc += v;
+        });
+        if (d.coverage != null) {
+          const cx = x(d.coverage);
+          s += `<line x1="${cx}" x2="${cx}" y1="${cy - 16}" y2="${cy + 16}" stroke="#111" stroke-width="2"/><circle cx="${cx}" cy="${cy - 16}" r="3" fill="#111"><title>coverage ${(d.coverage * 100).toFixed(1)}%</title></circle>`;
+        }
+      });
+      return `<svg class="chart" style="max-width:${W}px" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+
+    function svgScatterPareto(points, { xLabel = 'Accuracy', yLabel = 'Cost per correct (USD)' } = {}) {
+      const W = 640, H = 380, padL = 70, padR = 24, padT = 16, padB = 46;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xmax = Math.max(...points.map(p => p.x), 0.001) * 1.08;
+      const ymax = Math.max(...points.map(p => p.y), 1e-9) * 1.15;
+      const X = v => padL + (v / xmax) * plotW, Y = v => padT + plotH - (v / ymax) * plotH;
+      let s = `<line class="axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}"/><line class="axis" x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}"/>`;
+      for (let g = 0; g <= 4; g++) {
+        const xv = xmax * g / 4, yv = ymax * g / 4;
+        s += `<text x="${X(xv)}" y="${padT + plotH + 16}" text-anchor="middle" class="mut">${(xv * 100).toFixed(0)}%</text>`;
+        s += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${Y(yv)}" y2="${Y(yv)}"/><text x="${padL - 6}" y="${Y(yv) + 3}" text-anchor="end" class="mut">$${yv.toFixed(4)}</text>`;
+      }
+      const front = points.filter(p => p.on_frontier).sort((a, b) => a.x - b.x);
+      if (front.length > 1) s += `<polyline fill="none" stroke="#2a9d8f" stroke-width="2" points="${front.map(p => X(p.x) + ',' + Y(p.y)).join(' ')}"/>`;
+      points.forEach(p => {
+        s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.on_frontier ? 7 : 5}" fill="${p.on_frontier ? '#2a9d8f' : '#9aa4ae'}" stroke="#fff"><title>${escape(p.label)}: ${(p.x * 100).toFixed(1)}% · $${p.y.toFixed(5)}</title></circle>`;
+        s += `<text x="${X(p.x) + 9}" y="${Y(p.y) + 4}">${escape(p.label)}</text>`;
+      });
+      s += `<text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" class="mut">${escape(xLabel)}</text>`;
+      s += `<text transform="translate(14 ${padT + plotH / 2}) rotate(-90)" text-anchor="middle" class="mut">${escape(yLabel)}</text>`;
+      return `<svg class="chart" style="max-width:${W}px" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+
+    function svgHeatmap(xlabels, ylabels, matrix, { min = 0, max = 1, hi = '#2a9d8f', diverge = false } = {}) {
+      const cell = 66, padL = Math.max(...ylabels.map(l => l.length), 4) * 6 + 18, padT = 22, padR = 8, padB = 8;
+      const W = padL + xlabels.length * cell + padR, H = padT + ylabels.length * cell + padB;
+      const color = v => {
+        if (v == null) return 'var(--code)';
+        if (diverge) { const t = Math.max(-1, Math.min(1, v / Math.max(Math.abs(min), Math.abs(max), 1e-9)));
+          return t >= 0 ? _mix('#ffffff', hi, t) : _mix('#ffffff', '#e76f51', -t); }
+        let t = (v - min) / (max - min); t = Math.max(0, Math.min(1, t));
+        return _mix('#ffffff', hi, t);
+      };
+      const fmt = v => v == null ? '—' : v.toFixed(2);
+      let s = '';
+      xlabels.forEach((xl, j) => s += `<text x="${padL + j * cell + cell / 2}" y="${padT - 8}" text-anchor="middle" class="mut">${escape(xl)}</text>`);
+      ylabels.forEach((yl, i) => {
+        s += `<text x="${padL - 6}" y="${padT + i * cell + cell / 2 + 4}" text-anchor="end" class="mut">${escape(yl)}</text>`;
+        xlabels.forEach((xl, j) => {
+          const v = matrix[i][j];
+          s += `<rect x="${padL + j * cell}" y="${padT + i * cell}" width="${cell - 2}" height="${cell - 2}" fill="${color(v)}" stroke="var(--line)"/>`;
+          s += `<text x="${padL + j * cell + cell / 2}" y="${padT + i * cell + cell / 2 + 4}" text-anchor="middle">${fmt(v)}</text>`;
+        });
+      });
+      return `<svg class="chart" style="max-width:${W}px" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+
+    function renderRuns() {
+      const runs = window.RUNS || [];
+      const g = id => document.getElementById(id);
+      const sysVal = (g('run-sys-filter') || {}).value || 'all';
+      const typeVal = (g('run-type-filter') || {}).value || 'all';
+      const failVal = (g('run-fail-filter') || {}).value || 'all';
+      const badOnly = (g('run-only-incorrect') || {}).checked || false;
+      const q = ((g('run-search') || {}).value || '').toLowerCase().trim();
+      let f = runs;
+      if (sysVal !== 'all') f = f.filter(r => r.system === sysVal);
+      if (typeVal !== 'all') f = f.filter(r => r.question_type === typeVal);
+      if (failVal !== 'all') f = f.filter(r => r.failure_type === failVal);
+      if (badOnly) f = f.filter(r => r.is_correct === false);
+      if (q) f = f.filter(r => ((r.query || '') + ' ' + (r.answer || '') + ' ' + (r.ground_truth || '')).toLowerCase().includes(q));
+      const cnt = g('runs-count'); if (cnt) cnt.textContent = `showing ${f.length} of ${runs.length}`;
+      const list = g('runs-list'); if (!list) return;
+      list.innerHTML = f.length ? f.map(r => {
+        const cls = r.is_correct === true ? 'ok' : r.is_correct === false ? 'bad' : '';
+        const pill = r.is_correct === true ? '<span class="pill ok">✓ correct</span>'
+                   : r.is_correct === false ? '<span class="pill bad">✗ wrong</span>'
+                   : '<span class="pill">— no answer</span>';
+        const ftag = r.failure_type
+          ? `<span class="pill ${r.failure_type === 'retrieval' ? 'bad' : ''}" style="${r.failure_type === 'generation' ? 'background:#fff4d6;color:#9a6700' : ''}">${r.failure_type} fail</span>` : '';
+        const predCls = r.is_correct === false ? 'pred-bad' : '';
+        const stored = r.has_trace ? `<button class="secondary" onclick="showStoredTrace(${r.id}, this)">🔬 Show stored trace</button> ` : '';
+        return `<div class="run-card ${cls}">
+          <div class="run-head">
+            <span class="sys">${escape(r.system)}</span>
+            ${pill}${ftag}
+            <span style="margin-left:auto">qid ${r.query_id ?? r.id} · ${escape(r.question_type || '?')} · ${r.n_steps ?? '—'} steps · TF1 ${num(r.token_f1, 2)} · $${num(r.cost_usd, 4)} · ${r.latency_ms ?? '—'}ms${r.llm_judge_label ? ' · judge: ' + escape(r.llm_judge_label) : ''}</span>
+          </div>
+          <div class="qa-row"><span class="qa-label">Question</span><span class="qa-text">${escape(r.query || '')}</span></div>
+          <div class="qa-row"><span class="qa-label">Answer</span><span class="qa-text ${predCls}">${escape(r.answer || '(no answer produced)')}</span></div>
+          <div class="qa-row"><span class="qa-label">Gold</span><span class="qa-text gold">${escape(r.ground_truth || '—')}</span></div>
+          <div style="margin-top:8px">${stored}<button class="secondary" onclick="replayRun(${r.id}, this)">🔬 Replay with trace</button></div>
+          <div id="trace-${r.id}"></div>
+        </div>`;
+      }).join('') : '<p class="muted">No matching runs.</p>';
+    }
+
+    async function replayRun(runId, btn) {
+      const out = document.getElementById('trace-' + runId);
+      btn.disabled = true; const orig = btn.textContent; btn.textContent = 'replaying…';
+      out.innerHTML = '<p class="muted">re-running this query with trace capture…</p>';
+      try {
+        const r = await fetch(`/api/experiments/${window.CURRENT_EXP}/runs/${runId}/replay`, {method: 'POST'});
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || JSON.stringify(d));
+        out.innerHTML = renderTrace(d.trace || []) || '<p class="muted">No trace events recorded.</p>';
+      } catch (e) {
+        out.innerHTML = `<div class="error">${e.message}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = orig;
+      }
+    }
+
+    // --- Helpers ---
+    function escape(s) { return String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+    function num(v, digits = 3) { return v == null ? '—' : Number(v).toFixed(digits); }
+    function fmt(iso) { return iso ? new Date(iso).toLocaleString() : ''; }
+  </script>
+</body>
+</html>

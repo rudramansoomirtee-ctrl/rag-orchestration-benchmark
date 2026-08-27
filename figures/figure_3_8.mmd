@@ -1,0 +1,49 @@
+%% Figure 3.8 — System architecture: one application container serves the UI and CLI, dispatches to four orchestration strategies, and funnels every strategy through one shared retrieval/fusion/prompt substrate and one model-agnostic gateway — the controlled comparison in Chapters 3-4 differs only in the purple layer.
+flowchart TB
+
+    subgraph ENTRY["entry points"]
+      direction LR
+      UI(["SPA · Ask / Data / Experiments"]):::data
+      CLI(["CLI · run-experiment"]):::data
+    end
+
+    subgraph APP["application container · rag-api"]
+      direction TB
+      API["FastAPI /api/ask<br/>ephemeral, no persistence"]:::hub
+      RUNNER["evaluation runner<br/>run-experiment · scored + persisted"]:::hub
+      UI --> API
+      CLI --> RUNNER
+
+      subgraph ORCH["orchestration strategies — the ONLY thing under comparison"]
+        direction LR
+        SA["A<br/>single-pass"]:::sys
+        SB["B<br/>iterative"]:::sys
+        SF["F<br/>parallel decompose"]:::sys
+        SFS["F-seq<br/>sequential decompose"]:::sys
+      end
+      API --> ORCH
+      RUNNER --> ORCH
+
+      SUBSTRATE["shared substrate — identical for all four<br/>retrieve() · rrf_fuse() · format_context()<br/>ANSWER_SYSTEM_PROMPT"]:::fixed
+      ORCH --> SUBSTRATE
+
+      GATE["model gateway<br/>llm/client.py generate() over LiteLLM"]:::sys2
+      ORCH --> GATE
+    end
+
+    SUBSTRATE --> OS[("OpenSearch<br/>hybrid BM25 + dense HNSW")]:::data
+    GATE --> BR[("AWS Bedrock<br/>Claude · Nova · DeepSeek · Qwen")]:::mdl
+    RUNNER --> PG[("Postgres<br/>runs · metrics · provenance")]:::out
+    GATE -. "auto-instrumented · LiteLLM (+ LangChain for B)" .-> PHX[("Phoenix<br/>OTel spans")]:::out
+
+    SF -. "decompose unparseable → 0 sub-qs → same call pattern as A" .-> SUBSTRATE
+    SFS -. "decompose unparseable → 0 sub-qs → same call pattern as A" .-> SUBSTRATE
+    RUNNER -. "UNIQUE(experiment, system, query) → stub row on failure → resumable" .-> PG
+
+    classDef data fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef sys fill:#ede7f6,stroke:#4527a0,color:#311b92
+    classDef sys2 fill:#e0f2f1,stroke:#00695c,color:#004d40
+    classDef mdl fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef fixed fill:#fce4ec,stroke:#ad1457,color:#880e4f
+    classDef out fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef hub fill:#fff3e0,stroke:#e65100,color:#bf360c

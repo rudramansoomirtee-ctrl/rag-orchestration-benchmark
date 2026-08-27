@@ -1,0 +1,290 @@
+[
+  {
+    "system": "A",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.9375,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.8922247023809524,
+    "crag_score": null
+  },
+  {
+    "system": "A",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.7910447761194029,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.7798507462686567,
+    "crag_score": null
+  },
+  {
+    "system": "A",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.6888888888888889,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.673015873015873,
+    "crag_score": null
+  },
+  {
+    "system": "A",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9166666666666666,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9166666666666666,
+    "crag_score": null
+  },
+  {
+    "system": "A-minus",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.9375,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.8947697545846817,
+    "crag_score": null
+  },
+  {
+    "system": "A-minus",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.373134328358209,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.373134328358209,
+    "crag_score": null
+  },
+  {
+    "system": "A-minus",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.6,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.6,
+    "crag_score": null
+  },
+  {
+    "system": "A-minus",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9166666666666666,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9166666666666666,
+    "crag_score": null
+  },
+  {
+    "system": "B",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.96875,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9351934523809524,
+    "crag_score": null
+  },
+  {
+    "system": "B",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.8059701492537313,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.8059701492537313,
+    "crag_score": null
+  },
+  {
+    "system": "B",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.5777777777777777,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.5595959595959595,
+    "crag_score": null
+  },
+  {
+    "system": "B",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9583333333333334,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9583333333333334,
+    "crag_score": null
+  },
+  {
+    "system": "B-minus",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.921875,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.8946180555555556,
+    "crag_score": null
+  },
+  {
+    "system": "B-minus",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.6567164179104478,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.6334450197989644,
+    "crag_score": null
+  },
+  {
+    "system": "B-minus",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.5777777777777777,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.5619047619047619,
+    "crag_score": null
+  },
+  {
+    "system": "B-minus",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9583333333333334,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9583333333333334,
+    "crag_score": null
+  },
+  {
+    "system": "F",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.96875,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9390243902439024,
+    "crag_score": null
+  },
+  {
+    "system": "F",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.835820895522388,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.835820895522388,
+    "crag_score": null
+  },
+  {
+    "system": "F",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.7111111111111111,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.6721447028423773,
+    "crag_score": null
+  },
+  {
+    "system": "F",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.875,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.875,
+    "crag_score": null
+  },
+  {
+    "system": "F-minus",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 1.0,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9639711257309942,
+    "crag_score": null
+  },
+  {
+    "system": "F-minus",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.6268656716417911,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.6268656716417911,
+    "crag_score": null
+  },
+  {
+    "system": "F-minus",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.6444444444444445,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.6444444444444445,
+    "crag_score": null
+  },
+  {
+    "system": "F-minus",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9166666666666666,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9166666666666666,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.96875,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9609375,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.8059701492537313,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.8009950248756219,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.6888888888888889,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.674074074074074,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9166666666666666,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9166666666666666,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq-minus",
+    "question_type": "inference",
+    "n": 64,
+    "accuracy": 0.953125,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9388888888888889,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq-minus",
+    "question_type": "comparison",
+    "n": 67,
+    "accuracy": 0.5223880597014925,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.5223880597014925,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq-minus",
+    "question_type": "temporal",
+    "n": 45,
+    "accuracy": 0.5555555555555556,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.5367521367521367,
+    "crag_score": null
+  },
+  {
+    "system": "F-seq-minus",
+    "question_type": "null",
+    "n": 24,
+    "accuracy": 0.9166666666666666,
+    "accuracy_exact": 0.0,
+    "token_f1": 0.9166666666666666,
+    "crag_score": null
+  }
+]

@@ -1,0 +1,7 @@
+id,name,model,git_sha,n_sample,seed,sample_method,started_at,finished_at
+50,final-musique-deepseek,bedrock/deepseek.v3-v1:0,12f2a49e2388afdc80569dfd39b4090e193db1d7,150,42,stratified_sample,2026-07-05 08:03:13.218295+00,2026-07-05 09:36:13.705278+00
+51,final-musique-qwen,bedrock/qwen.qwen3-32b-v1:0,12f2a49e2388afdc80569dfd39b4090e193db1d7,150,42,stratified_sample,2026-07-05 09:36:27.305238+00,2026-07-05 11:07:34.043756+00
+53,final-musique-nova,bedrock/amazon.nova-lite-v1:0,ec457dcb84ba5393ea577a827ce5540b498d105a,150,42,stratified_sample,2026-07-05 11:28:09.87875+00,2026-07-05 12:33:26.850006+00
+54,final-multihop-deepseek,bedrock/deepseek.v3-v1:0,ec457dcb84ba5393ea577a827ce5540b498d105a,200,42,stratified_sample,2026-07-05 12:33:35.455264+00,2026-07-11 08:51:52.734327+00
+56,final-multihop-qwen,bedrock/qwen.qwen3-32b-v1:0,d03dd3bfc3d382af549c71f259f1315d57999f6a,200,42,stratified_sample,2026-07-11 08:52:08.479997+00,2026-07-11 10:35:05.03356+00
+57,final-multihop-nova,bedrock/amazon.nova-lite-v1:0,d03dd3bfc3d382af549c71f259f1315d57999f6a,200,42,stratified_sample,2026-07-11 10:35:12.651987+00,2026-07-11 13:00:45.440786+00
